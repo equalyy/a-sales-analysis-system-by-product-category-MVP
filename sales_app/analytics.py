@@ -2,11 +2,11 @@ import csv
 import io
 from decimal import Decimal
 
-from flask import Blueprint, Response, abort, render_template, request
+from flask import Blueprint, Response, abort, render_template, request, url_for
 
 from .catalog import list_categories
 from .db import get_db
-from .reports import Totals, category_detail, category_report, csv_text, filter_period
+from .reports import Totals, category_detail, category_report, csv_text, filter_period, percentage
 
 analytics = Blueprint("analytics", __name__)
 
@@ -44,12 +44,34 @@ def index():
     if db.execute("SELECT 1 FROM sales WHERE is_demo = 1 LIMIT 1").fetchone():
         mixed = db.execute("SELECT 1 FROM sales WHERE is_demo = 0 LIMIT 1").fetchone()
         context["data_label"] = "Учебные и собственные данные" if mixed else "Учебные данные"
-    context["chart_data"] = {
-        "labels": [category["name"] for category, _ in context["rows"]],
-        "revenue": [metrics.revenue for _, metrics in context["rows"]],
-        "profit": [metrics.profit for _, metrics in context["rows"]],
-        "remainder": context["total"].revenue - context["visible"].revenue,
+    rows = context["rows"]
+    total = context["total"]
+    detail_urls = {
+        category["id"]: url_for(
+            "analytics.detail", category_id=category["id"], start=context["start"],
+            end=context["end"], selection=1, category=context["selected"],
+        )
+        for category, _ in rows
     }
+    shares = [
+        (category["name"], metrics.revenue, metrics.share(total), detail_urls[category["id"]])
+        for category, metrics in rows
+    ]
+    hidden = total.revenue - context["visible"].revenue
+    if hidden:
+        shares.append(("Скрытые категории", hidden, percentage(hidden, total.revenue), None))
+
+    context.update(
+        summary_url="#summary",
+        detail_urls=detail_urls,
+        shares=shares,
+        chart_data={
+            "labels": [category["name"] for category, _ in rows],
+            "revenue": [metrics.revenue for _, metrics in rows],
+            "profit": [metrics.profit for _, metrics in rows],
+            "urls": list(detail_urls.values()),
+        },
+    )
     return render_template("dashboard.html", **context), 400 if context["errors"] else 200
 
 
@@ -66,10 +88,16 @@ def detail(category_id):
         "revenue": [metrics.revenue for _, metrics in trend],
         "profit": [metrics.profit for _, metrics in trend],
     }
+    selected = request.args.getlist("category")
+    filtered = "selection" in request.args
+    summary_url = url_for(
+        "analytics.index", start=start, end=end, selection=1 if filtered else None,
+        category=selected, _anchor="summary",
+    )
     return render_template(
         "detail.html", category=category, start=start, end=end, products=products, trend=trend,
-        total=total, errors=errors, chart_data=chart_data, selected=request.args.getlist("category"),
-        filtered="selection" in request.args,
+        total=total, errors=errors, chart_data=chart_data, selected=selected, filtered=filtered,
+        summary_url=summary_url,
     ), 400 if errors else 200
 
 

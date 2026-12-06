@@ -4,7 +4,7 @@
 {% block head %}{{ chart_scripts() }}{% endblock %}
 {% block body %}
 <div class="shell inner-page">
-  <a class="inline-link back" href="{{ url_for('analytics.index', start=start, end=end, selection=(1 if filtered else none), category=selected, _anchor='summary') }}">← К сводке</a>
+  <a class="inline-link back" href="{{ summary_url }}">← К сводке</a>
   <div class="section-heading">
     <div><h1>{{ category.name }}</h1><p>Динамика продаж по месяцам и детализация по товарам.</p></div>
   </div>

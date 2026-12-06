@@ -38,7 +38,7 @@
   <main id="content">{% block body %}{% endblock %}</main>
   <footer class="shell site-footer">
     <span class="footer-brand">Анализ продаж</span>
-    <a href="{{ url_for('analytics.index', _anchor='summary') }}">Сводка по категориям <span class="arrow-out" aria-hidden="true"></span></a>
+    <a href="{{ summary_url|default(url_for('analytics.index', _anchor='summary')) }}">Сводка по категориям <span aria-hidden="true">↑</span></a>
   </footer>
 </body>
 </html>

@@ -61,6 +61,9 @@ class SalesWorkflow(unittest.TestCase):
                 self.assertEqual(rows[2][2:5], ["Вторая", "10000,00", "25,00"])
         response = self.client.get("/?selection=1&category=1")
         self.assertContains(response, "75,00\u00a0%")
+        self.assertContains(response, 'data-revenue="3000000"')
+        self.assertContains(response, 'data-revenue="1000000"')
+        self.assertContains(response, "Скрытые категории")
         self.assertEqual(len(self.client.get("/summary.csv?selection=1").data.decode("utf-8-sig").splitlines()), 1)
         self.assertEqual(self.client.get("/summary.csv?start=2026-03-02&end=2026-03-01").status_code, 400)
 
