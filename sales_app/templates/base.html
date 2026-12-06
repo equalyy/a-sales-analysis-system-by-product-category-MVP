@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Категории{% endblock %} · Анализ продаж</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
+  <script defer src="{{ url_for('static', filename='forms.js') }}"></script>
+  {% block head %}{% endblock %}
+</head>
+<body>
+  <a class="skip" href="#content">Перейти к содержимому</a>
+  <header class="site-header">
+    <div class="shell site-nav">
+      <a class="brand" href="{{ url_for('analytics.index') }}">
+        <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span>
+        Анализ продаж
+      </a>
+      <button class="secondary menu-button" type="button" aria-expanded="false" aria-controls="primary-nav">Меню</button>
+      <nav class="nav-links" id="primary-nav" aria-label="Основная навигация">
+        {% set endpoint = request.endpoint or '' %}
+        <a href="{{ url_for('analytics.index') }}" {% if endpoint.startswith('analytics.') %}aria-current="page"{% endif %}>Категории</a>
+        <a href="{{ url_for('catalog.sales') }}" {% if endpoint == 'catalog.sales' or kind|default('') == 'sales' %}aria-current="page"{% endif %}>Продажи</a>
+        <a href="{{ url_for('catalog.index') }}" {% if endpoint == 'catalog.index' or kind|default('') in ('categories', 'products') %}aria-current="page"{% endif %}>Справочники</a>
+      </nav>
+{% if endpoint != 'catalog.sales' and kind|default('') != 'sales' %}
+      <a class="button secondary nav-action" href="{{ url_for('catalog.edit', kind='sales') }}"><span aria-hidden="true">＋</span> Новая продажа</a>
+{% endif %}
+    </div>
+  </header>
+  {% with messages = get_flashed_messages(with_categories=true) %}
+  {% if messages %}
+  <div class="shell notifications" role="status">
+    {% for status, message in messages %}<p class="notice {{ status }}">{{ message }}</p>{% endfor %}
+  </div>
+  {% endif %}
+  {% endwith %}
+  <main id="content">{% block body %}{% endblock %}</main>
+  <footer class="shell site-footer">
+    <span class="footer-brand">Анализ продаж</span>
+    <a href="{{ url_for('analytics.index', _anchor='summary') }}">Сводка по категориям <span class="arrow-out" aria-hidden="true"></span></a>
+  </footer>
+</body>
+</html>

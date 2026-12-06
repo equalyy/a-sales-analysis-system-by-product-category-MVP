@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+{% from "macros.html" import error %}
+{% set page_title = ('Изменить запись' if record_id else {'categories':'Новая категория', 'products':'Новый товар', 'sales':'Новая продажа'}[kind]) %}
+{% block title %}{{ page_title }}{% endblock %}
+{% macro input(key, label, type='text', limit=none, mode=none) %}
+<div class="field">
+  <label for="{{ key }}">{{ label }}</label>
+  <input id="{{ key }}" name="{{ key }}" value="{{ values.get(key, '') }}" type="{{ type }}" required
+    {% if limit %} maxlength="{{ limit }}"{% endif %}{% if mode %} inputmode="{{ mode }}"{% endif %}
+    {% if errors.get(key) %} aria-invalid="true" aria-describedby="{{ key }}-error"{% endif %}>
+  {{ error(key, errors) }}
+</div>
+{% endmacro %}
+{% macro select(key, label, choices) %}
+<div class="field">
+  <label for="{{ key }}">{{ label }}</label>
+  <select id="{{ key }}" name="{{ key }}" required {% if errors.get(key) %} aria-invalid="true" aria-describedby="{{ key }}-error"{% endif %}>
+    <option value="">Выберите из списка</option>
+    {% for choice in choices %}
+    <option value="{{ choice.id }}" {% if values.get(key)|string == choice.id|string %}selected{% endif %}>{% if choice.sku %}{{ choice.sku }} · {% endif %}{{ choice.name }}</option>
+    {% endfor %}
+  </select>
+  {{ error(key, errors) }}
+</div>
+{% endmacro %}
+{% block body %}
+<div class="shell inner-page">
+  <a class="inline-link back" href="{{ back }}">← {{ 'К продажам' if kind == 'sales' else 'К справочникам' }}</a>
+  <div class="section-heading"><div><h1>{{ page_title }}</h1>{% if record_id %}<p>{{ title }}</p>{% endif %}</div></div>
+  {% if kind == 'sales' and not products %}
+  <div class="panel empty">Для продажи нужен товар. <a class="inline-link" href="{{ url_for('catalog.index', _anchor='products') }}">Перейти в справочники</a></div>
+  {% elif kind == 'products' and not categories %}
+  <div class="panel empty">Для товара нужна категория. <a class="inline-link" href="{{ url_for('catalog.edit', kind='categories') }}">Добавить категорию</a></div>
+  {% else %}
+  <form class="panel editor" method="post">
+    <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+    <p class="form-hint">Все поля обязательны.</p>
+    {% if kind == 'categories' %}
+    {{ input('name', 'Название категории', limit=100) }}
+    {% elif kind == 'products' %}
+    {{ input('sku', 'Артикул', limit=50) }}
+    {{ input('name', 'Название товара', limit=150) }}
+    {{ select('category_id', 'Категория', categories) }}
+    {% if record_id %}<p class="form-hint">Смена категории действует только для новых продаж этого товара.</p>{% endif %}
+    {% else %}
+    {{ input('date', 'Дата продажи', 'date') }}
+    {{ select('product_id', 'Товар', products) }}
+    {{ input('quantity', 'Количество, шт.', limit=9, mode='numeric') }}
+    <div class="editor-pair">
+      {{ input('price', 'Цена за единицу, ₽', limit=12, mode='decimal') }}
+      {{ input('cost', 'Себестоимость единицы, ₽', limit=12, mode='decimal') }}
+    </div>
+    {% if record_id %}<p class="form-hint">Для прежнего товара сохраняется исходная категория. При замене товара используется категория нового товара.</p>{% else %}
+    <p class="form-hint">Строка сохранит текущую категорию выбранного товара.</p>{% endif %}
+    {% endif %}
+    <div class="form-actions"><button class="primary" type="submit">Сохранить</button><a class="button secondary" href="{{ back }}">Отмена</a></div>
+  </form>
+  {% endif %}
+</div>
+{% endblock %}

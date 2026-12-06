@@ -1,0 +1,8 @@
+{% extends "base.html" %}
+{% block title %}{{ heading }}{% endblock %}
+{% block body %}
+<div class="shell inner-page">
+  <div class="section-heading"><div><h1>{{ heading }}</h1><p>{{ message }}</p></div></div>
+  <a class="button secondary" href="{{ back|default(url_for('analytics.index')) }}">Вернуться</a>
+</div>
+{% endblock %}

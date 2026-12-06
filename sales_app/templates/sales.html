@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% from "macros.html" import actions %}
+{% block title %}Продажи{% endblock %}
+{% block body %}
+<div class="shell inner-page">
+  <div class="section-heading">
+    <div><h1>Продажи</h1><p>Категория в каждой строке фиксируется на момент продажи.</p></div>
+    <a class="button primary" href="{{ url_for('catalog.edit', kind='sales') }}">＋ Новая продажа</a>
+  </div>
+  {% if sales %}
+  <div class="panel table-wrap">
+    <table aria-label="Журнал продаж">
+      <thead><tr><th scope="col">Дата</th><th scope="col">Товар</th><th scope="col">Категория на момент продажи</th><th scope="col">Кол-во, шт.</th><th scope="col">Цена за шт., ₽</th><th scope="col">Себест. за шт., ₽</th><th scope="col" class="action-column">Действия</th></tr></thead>
+      <tbody>
+        {% for sale in sales %}
+        <tr>
+          <td class="numeric"><time datetime="{{ sale.date }}">{{ sale.date }}</time></td>
+          <th scope="row"><span class="product-cell">{{ sale.product }}<code>{{ sale.sku }}</code></span>{% if sale.is_demo %}<span class="sample-tag">Учебная</span>{% endif %}</th>
+          <td>{{ sale.category }}</td><td class="numeric">{{ sale.quantity|number }}</td><td class="numeric">{{ sale.price|money }}</td><td class="numeric">{{ sale.cost|money }}</td>
+          <td>{{ actions('sales', sale.id, sale.product, csrf_token()) }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}<div class="panel empty">Продаж пока нет. Добавьте первую строку продажи.</div>{% endif %}
+</div>
+{% endblock %}

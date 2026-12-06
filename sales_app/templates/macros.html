@@ -1,0 +1,38 @@
+{% macro date_fields(start, end, errors) %}
+  <div class="date-fields">
+    {% for key, label, value in [('start', 'Начало периода', start), ('end', 'Конец периода', end)] %}
+    <div class="field">
+      <label for="{{ key }}">{{ label }}</label>
+      <input type="date" id="{{ key }}" name="{{ key }}" value="{{ value }}" required
+        {% if errors.get(key) %} aria-invalid="true" aria-describedby="{{ key }}-error"{% endif %}>
+      {{ error(key, errors) }}
+    </div>
+    {% endfor %}
+  </div>
+{% endmacro %}
+
+{% macro error(key, errors) %}
+  {% if errors.get(key) %}<p class="field-error" id="{{ key }}-error">{{ errors[key] }}</p>{% endif %}
+{% endmacro %}
+
+{% macro digits(metrics) %}
+  <td class="numeric">{{ metrics.revenue|money }}</td>
+  <td class="numeric">{{ metrics.units|number }}</td>
+  <td class="numeric">{{ metrics.profit|money }}</td>
+  <td class="numeric">{{ metrics.margin|percent }}</td>
+{% endmacro %}
+
+{% macro actions(kind, id, label, csrf) %}
+  <div class="row-actions">
+    <a href="{{ url_for('catalog.edit', kind=kind, record_id=id) }}">Изменить</a>
+    <form method="post" action="{{ url_for('catalog.delete', kind=kind, record_id=id) }}" data-confirm="Удалить запись «{{ label }}»?">
+      <input type="hidden" name="_csrf" value="{{ csrf }}">
+      <button class="text-button" type="submit">Удалить</button>
+    </form>
+  </div>
+{% endmacro %}
+
+{% macro chart_scripts() %}
+  <script defer src="{{ url_for('static', filename='vendor/chart.umd.min.js') }}"></script>
+  <script defer src="{{ url_for('static', filename='charts.js') }}"></script>
+{% endmacro %}

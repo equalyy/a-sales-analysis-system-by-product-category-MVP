@@ -1,0 +1,109 @@
+{% extends "base.html" %}
+{% from "macros.html" import date_fields, chart_scripts %}
+{% block head %}{{ chart_scripts() }}{% endblock %}
+{% block body %}
+<section class="hero" aria-labelledby="hero-title">
+  <div class="shell hero-content">
+    {% if data_label %}<span class="badge hero-badge"><span aria-hidden="true"></span>{{ data_label }}</span>{% endif %}
+    <h1 id="hero-title">Анализ продаж<br>по товарным категориям</h1>
+    <p class="hero-description">Сравнивайте выручку, объём продаж и валовую прибыль.<br class="desktop-break"> Находите вклад каждой категории и переходите к товарам.</p>
+    <a class="button primary" href="#summary">К сводке <span aria-hidden="true">↓</span></a>
+    {% if rows and not errors %}
+    <div class="devices">
+      <div class="laptop">
+        <div class="laptop-screen">
+          <div class="preview-top">
+            <span class="preview-brand"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span> Сводка продаж</span>
+            <span class="preview-period"><time datetime="{{ start }}">{{ start[8:10] }}.{{ start[5:7] }}.{{ start[:4] }}</time> — <time datetime="{{ end }}">{{ end[8:10] }}.{{ end[5:7] }}.{{ end[:4] }}</time></span>
+          </div>
+          <div class="preview-body">
+            <div class="preview-metrics">
+              <div><span>Выручка</span><strong>{{ visible.revenue|money }}</strong></div>
+              <div><span>Валовая прибыль</span><strong>{{ visible.profit|money }}</strong></div>
+              <div><span>Продано, шт.</span><strong>{{ visible.units|number }}</strong></div>
+            </div>
+            <div class="preview-chart">
+              <div class="chart-heading">
+                <h2>Показатели по категориям</h2>
+                <div class="chart-key"><span class="key-revenue">Выручка</span><span class="key-profit">Прибыль</span></div>
+              </div>
+              <div class="preview-canvas"><canvas id="category-chart" role="img" aria-label="Выручка и валовая прибыль выбранных категорий. Значения приведены в таблице ниже."></canvas></div>
+            </div>
+          </div>
+        </div>
+        <div class="laptop-base" aria-hidden="true"></div>
+      </div>
+      <div class="phone">
+        <div class="phone-camera" aria-hidden="true"></div>
+        <div class="phone-body">
+          <h2>Структура выручки</h2>
+          <p>Доли по категориям</p>
+          {% if total.revenue %}
+          <div class="phone-chart"><canvas id="share-chart" aria-hidden="true"></canvas></div>
+          {% endif %}
+          <ul class="share-list">
+            {% for category, outcome in rows[:4] %}
+            <li><i class="swatch swatch-{{ loop.index0 }}" aria-hidden="true"></i><span>{{ category.name }}</span><strong>{{ outcome.share(total)|percent }}</strong></li>
+            {% endfor %}
+          </ul>
+        </div>
+      </div>
+    </div>
+    <script type="application/json" id="report-data">{{ chart_data|tojson }}</script>
+    {% endif %}
+  </div>
+</section>
+<section class="shell content-section" id="summary" aria-labelledby="summary-title">
+  <div class="section-heading">
+    <div>
+      <h2 id="summary-title">Сводка по категориям</h2>
+      <p>Доля рассчитывается от выручки всех категорий за период, включая скрытые.</p>
+    </div>
+    {% if categories and not errors %}
+    <a class="button secondary" href="{{ url_for('analytics.export', start=start, end=end, selection=1, category=selected) }}"><span aria-hidden="true">↓</span> Экспорт CSV</a>
+    {% endif %}
+  </div>
+  <form class="panel filter-panel" action="{{ url_for('analytics.index', _anchor='summary') }}" method="get">
+    <div class="filter-top">
+      {{ date_fields(start, end, errors) }}
+      <div class="form-actions"><button class="primary" type="submit">Применить</button><a class="button secondary" href="{{ url_for('analytics.index', _anchor='summary') }}">Сбросить</a></div>
+    </div>
+    <input type="hidden" name="selection" value="1">
+    {% if categories %}
+    <fieldset class="category-options">
+      <legend>Категории для сравнения</legend>
+      {% for category in categories %}
+      <label class="check-option"><input type="checkbox" name="category" value="{{ category.id }}" {% if category.id in selected %}checked{% endif %}>{{ category.name }}</label>
+      {% endfor %}
+    </fieldset>
+    {% endif %}
+  </form>
+  {% if errors %}
+  <div class="panel empty">Исправьте даты, чтобы построить сводку.</div>
+  {% elif not categories %}
+  <div class="panel empty">Категорий пока нет. <a class="inline-link" href="{{ url_for('catalog.edit', kind='categories') }}">Добавить категорию</a></div>
+  {% elif not rows %}
+  <div class="panel empty">Выберите хотя бы одну категорию в фильтре.</div>
+  {% else %}
+  <div class="panel table-wrap">
+    <table aria-label="Сводка выручки, объёма и прибыли по категориям">
+      <thead><tr><th scope="col">Категория</th><th scope="col">Выручка, ₽</th><th scope="col">Доля, %</th><th scope="col">Единицы, шт.</th><th scope="col">Валовая прибыль, ₽</th><th scope="col">Маржинальность, %</th></tr></thead>
+      <tbody>
+        {% for category, metrics in rows %}
+        <tr>
+          <th scope="row"><a class="inline-link category-link" href="{{ url_for('analytics.detail', category_id=category.id, start=start, end=end, selection=1, category=selected) }}">{{ category.name }} <span class="arrow-out" aria-hidden="true"></span></a></th>
+          <td class="numeric">{{ metrics.revenue|money }}</td>
+          <td class="numeric">{{ metrics.share(total)|percent }}</td>
+          <td class="numeric">{{ metrics.units|number }}</td>
+          <td class="numeric">{{ metrics.profit|money }}</td>
+          <td class="numeric">{{ metrics.margin|percent }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% if not total.units %}<p class="table-note">За выбранный период продаж нет.</p>{% endif %}
+  <p class="table-note">— показатель не определён при нулевой выручке.</p>
+  {% endif %}
+</section>
+{% endblock %}

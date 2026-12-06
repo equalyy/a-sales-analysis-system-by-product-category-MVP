@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% from "macros.html" import date_fields, digits, chart_scripts %}
+{% block title %}{{ category.name }}{% endblock %}
+{% block head %}{{ chart_scripts() }}{% endblock %}
+{% block body %}
+<div class="shell inner-page">
+  <a class="inline-link back" href="{{ url_for('analytics.index', start=start, end=end, selection=(1 if filtered else none), category=selected, _anchor='summary') }}">← К сводке</a>
+  <div class="section-heading">
+    <div><h1>{{ category.name }}</h1><p>Динамика продаж по месяцам и детализация по товарам.</p></div>
+  </div>
+  <form class="panel filter-panel" method="get">
+    <div class="filter-top">
+      {{ date_fields(start, end, errors) }}
+      {% if filtered %}<input type="hidden" name="selection" value="1">{% endif %}
+      {% for id in selected %}<input type="hidden" name="category" value="{{ id }}">{% endfor %}
+      <button class="primary filter-apply" type="submit">Применить</button>
+    </div>
+  </form>
+  {% if errors %}
+  <div class="panel empty">Исправьте даты, чтобы построить отчёт.</div>
+  {% else %}
+  <div class="metric-grid">
+    {% for label, value in [('Выручка', total.revenue|money), ('Валовая прибыль', total.profit|money), ('Продано, шт.', total.units|number), ('Маржинальность', total.margin|percent)] %}
+    <div class="panel metric"><span>{{ label }}</span><strong>{{ value }}</strong></div>
+    {% endfor %}
+  </div>
+  <section class="panel detail-chart">
+    <div class="chart-heading"><h2>Динамика по месяцам</h2><div class="chart-key"><span class="key-revenue">Выручка</span><span class="key-profit">Прибыль</span></div></div>
+    <div class="detail-canvas"><canvas id="trend-chart" role="img" aria-label="Месячная выручка и валовая прибыль. Числа доступны в таблице месячных показателей."></canvas></div>
+    <details class="trend-values">
+      <summary>Таблица месячных показателей</summary>
+      <div class="table-wrap">
+        <table aria-label="Месячные показатели">
+          <thead><tr><th scope="col">Месяц</th><th scope="col">Выручка, ₽</th><th scope="col">Единицы, шт.</th><th scope="col">Валовая прибыль, ₽</th><th scope="col">Маржинальность, %</th></tr></thead>
+          <tbody>{% for label, metrics in trend %}<tr><th scope="row">{{ label }}</th>{{ digits(metrics) }}</tr>{% endfor %}</tbody>
+        </table>
+      </div>
+    </details>
+  </section>
+  <script type="application/json" id="report-data">{{ chart_data|tojson }}</script>
+  <section class="subsection">
+    <div class="section-heading"><h2>Продажи по товарам</h2></div>
+    {% if products %}
+    <div class="panel table-wrap">
+      <table aria-label="Продажи по товарам">
+        <thead><tr><th scope="col">Артикул</th><th scope="col">Товар</th><th scope="col">Выручка, ₽</th><th scope="col">Единицы, шт.</th><th scope="col">Валовая прибыль, ₽</th><th scope="col">Маржинальность, %</th></tr></thead>
+        <tbody>{% for name, sku, metrics in products %}<tr><td><code>{{ sku }}</code></td><th scope="row">{{ name }}</th>{{ digits(metrics) }}</tr>{% endfor %}</tbody>
+      </table>
+    </div>
+    <p class="table-note">Товары сгруппированы по категории на момент продажи.</p>
+    {% else %}<div class="panel empty">За выбранный период у категории нет продаж.</div>{% endif %}
+  </section>
+  {% endif %}
+</div>
+{% endblock %}

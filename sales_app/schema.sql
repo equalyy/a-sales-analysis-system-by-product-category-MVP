@@ -1,0 +1,30 @@
+CREATE TABLE IF NOT EXISTS categories (
+    id INTEGER PRIMARY KEY,
+    name TEXT NOT NULL UNIQUE CHECK(length(trim(name)) BETWEEN 1 AND 100)
+);
+
+CREATE TABLE IF NOT EXISTS products (
+    id INTEGER PRIMARY KEY,
+    sku TEXT NOT NULL UNIQUE CHECK(length(trim(sku)) BETWEEN 1 AND 50),
+    name TEXT NOT NULL CHECK(length(trim(name)) BETWEEN 1 AND 150),
+    category_id INTEGER NOT NULL REFERENCES categories(id) ON DELETE RESTRICT
+);
+
+CREATE TABLE IF NOT EXISTS sales (
+    id INTEGER PRIMARY KEY,
+    date TEXT NOT NULL,
+    product_id INTEGER NOT NULL REFERENCES products(id) ON DELETE RESTRICT,
+    category_id INTEGER NOT NULL REFERENCES categories(id) ON DELETE RESTRICT,
+    quantity INTEGER NOT NULL CHECK(quantity BETWEEN 1 AND 999999999),
+    price INTEGER NOT NULL CHECK(price BETWEEN 0 AND 99999999999),
+    cost INTEGER NOT NULL CHECK(cost BETWEEN 0 AND 99999999999),
+    is_demo INTEGER NOT NULL DEFAULT 0 CHECK(is_demo IN (0, 1))
+);
+
+CREATE INDEX IF NOT EXISTS sales_by_date ON sales(date);
+CREATE INDEX IF NOT EXISTS sales_by_category_date ON sales(category_id, date);
+CREATE INDEX IF NOT EXISTS sales_by_product ON sales(product_id);
+
+CREATE TABLE IF NOT EXISTS setup (
+    key TEXT PRIMARY KEY
+);

@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% from "macros.html" import actions %}
+{% block title %}Справочники{% endblock %}
+{% block body %}
+<div class="shell inner-page">
+  <div class="section-heading"><div><h1>Справочники</h1><p>Управляйте категориями и товарами, доступными при вводе продаж.</p></div></div>
+  <section id="categories">
+    <div class="section-heading"><h2>Категории</h2><a class="button secondary" href="{{ url_for('catalog.edit', kind='categories') }}">＋ Добавить категорию</a></div>
+    {% if categories %}
+    <div class="panel table-wrap">
+      <table aria-label="Справочник категорий">
+        <thead><tr><th scope="col">Название</th><th scope="col" class="action-column">Действия</th></tr></thead>
+        <tbody>
+          {% for category in categories %}
+          <tr><th scope="row">{{ category.name }}</th><td>{{ actions('categories', category.id, category.name, csrf_token()) }}</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}<div class="panel empty">Добавьте первую категорию, чтобы создать товар.</div>{% endif %}
+  </section>
+  <section class="subsection" id="products">
+    <div class="section-heading"><h2>Товары</h2>{% if categories %}<a class="button secondary" href="{{ url_for('catalog.edit', kind='products') }}">＋ Добавить товар</a>{% endif %}</div>
+    {% if products %}
+    <div class="panel table-wrap">
+      <table aria-label="Справочник товаров">
+        <thead><tr><th scope="col">Артикул</th><th scope="col">Название</th><th scope="col">Текущая категория</th><th scope="col" class="action-column">Действия</th></tr></thead>
+        <tbody>
+          {% for product in products %}
+          <tr><td><code>{{ product.sku }}</code></td><th scope="row">{{ product.name }}</th><td>{{ product.category }}</td><td>{{ actions('products', product.id, product.name, csrf_token()) }}</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}<div class="panel empty">В справочнике пока нет товаров.</div>{% endif %}
+  </section>
+</div>
+{% endblock %}
