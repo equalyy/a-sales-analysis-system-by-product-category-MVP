@@ -36,8 +36,7 @@ if errorlevel 1 goto failed
 "%APP_PYTHON%" -m pip --disable-pip-version-check check
 if errorlevel 1 goto failed
 
-echo Open http://127.0.0.1:5000/ in your browser. Press Ctrl+C to stop.
-"%APP_PYTHON%" -m sales_app
+"%APP_PYTHON%" -m sales_app --auto-port
 if errorlevel 1 goto failed
 exit /b 0
 
