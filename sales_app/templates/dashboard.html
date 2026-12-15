@@ -77,8 +77,8 @@
         <div class="share-canvas">
           <canvas id="share-chart" role="img" aria-label="Распределение выручки по категориям. Суммы, доли и ссылки приведены в списке ниже."></canvas>
           <div class="share-center" aria-hidden="true">
-            <span>Выручка за период</span>
-            <strong>{{ total.revenue|money }}</strong>
+            <span>{{ 'Выручка по фильтру' if selected|length < categories|length else 'Выручка за период' }}</span>
+            <strong>{{ visible.revenue|money }}</strong>
           </div>
         </div>
         {% else %}

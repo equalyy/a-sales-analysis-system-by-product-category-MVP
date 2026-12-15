@@ -61,6 +61,10 @@ class SalesWorkflow(unittest.TestCase):
                 self.assertEqual(rows[2][2:5], ["Вторая", "10000,00", "25,00"])
         response = self.client.get("/?selection=1&category=1")
         self.assertContains(response, "75,00\u00a0%")
+        self.assertRegex(
+            response.get_data(as_text=True),
+            r'class="share-center"[^>]*>\s*<span>[^<]+</span>\s*<strong>30\s000,00\s₽</strong>',
+        )
         self.assertContains(response, 'data-revenue="3000000"')
         self.assertContains(response, 'data-revenue="1000000"')
         self.assertContains(response, "Скрытые категории")
