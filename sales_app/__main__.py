@@ -2,6 +2,8 @@ import argparse
 import errno
 import socket
 import sys
+import webbrowser
+from threading import Thread
 
 from werkzeug.serving import ThreadedWSGIServer
 
@@ -21,7 +23,16 @@ class LocalServer(ThreadedWSGIServer):
         super().server_bind()
 
 
-def run_with_auto_port(app):
+def open_in_browser(url):
+    try:
+        if webbrowser.open(url):
+            return
+    except (OSError, webbrowser.Error):
+        pass
+    print(f"Could not start the browser. Open {url} manually.", flush=True)
+
+
+def run_with_auto_port(app, *, open_browser=False):
     try:
         server = LocalServer(HOST, DEFAULT_PORT, app)
     except SystemExit as error:
@@ -38,16 +49,23 @@ def run_with_auto_port(app):
         print(f"Port {DEFAULT_PORT} is unavailable. Using a free port.", flush=True)
         server = LocalServer(HOST, 0, app)
 
-    print(f"Open http://{HOST}:{server.port}/ in your browser. Press Ctrl+C to stop.", flush=True)
+    url = f"http://{HOST}:{server.port}/"
+    print(f"Server running at {url}\nPress Ctrl+C to stop.", flush=True)
+    if open_browser:
+        # The socket is already listening. Serve requests while the browser starts.
+        Thread(target=open_in_browser, args=(url,), daemon=True).start()
     server.serve_forever()
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--auto-port", action="store_true", help="Use a free port if port 5000 is unavailable.")
+    parser.add_argument(
+        "--open-browser", action="store_true", help="Open the site in the default browser. Implies --auto-port."
+    )
     args = parser.parse_args()
     app = create_app()
-    if args.auto_port:
-        run_with_auto_port(app)
+    if args.auto_port or args.open_browser:
+        run_with_auto_port(app, open_browser=args.open_browser)
     else:
         app.run(host=HOST, port=DEFAULT_PORT)

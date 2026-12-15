@@ -36,7 +36,7 @@ if errorlevel 1 goto failed
 "%APP_PYTHON%" -m pip --disable-pip-version-check check
 if errorlevel 1 goto failed
 
-"%APP_PYTHON%" -m sales_app --auto-port
+"%APP_PYTHON%" -m sales_app --auto-port --open-browser
 if errorlevel 1 goto failed
 exit /b 0
 
